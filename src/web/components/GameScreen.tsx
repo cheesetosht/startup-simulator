@@ -365,14 +365,15 @@ export const GameScreen = () => {
           <div className="text-[8px] text-[var(--ds-muted-foreground)]">
             <span className="text-[var(--ds-green)]">[ENTER]</span> CONFIRM
           </div>
-          <button
+          
+        </div>
+        <button
             onClick={handleEndWeek}
             disabled={!!showResult}
-            className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-gold)] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-gold)] disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
           >
             [START] END WEEK
           </button>
-        </div>
       </div>
     </div>
   );
