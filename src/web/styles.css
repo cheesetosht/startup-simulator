@@ -304,13 +304,3 @@
   pointer-events: none;
   z-index: 1;
 }
-
-/* Hide placeholder when caret is shown */
-.textarea-with-caret:placeholder-shown::placeholder {
-  color: transparent;
-}
-
-/* Reveal placeholder when focused */
-.textarea-with-caret:focus::placeholder {
-  color: var(--ds-muted-foreground);
-}
