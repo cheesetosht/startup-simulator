@@ -1,15 +1,55 @@
 import { useEffect, useCallback } from 'react';
 import { useGameStore } from '../game/store';
+import { useAudio } from '../game/useAudio';
 
 export const EventModal = () => {
   const { currentEvent, dismissEvent } = useGameStore();
+  const { playSound } = useAudio();
+
+  // Play sound when event appears
+  useEffect(() => {
+    if (currentEvent) {
+      // Determine if event is positive or negative based on effects
+      const effects = currentEvent.effects;
+      const isPositive = 
+        (effects.cash && effects.cash > 0) ||
+        (effects.hype && effects.hype > 0) ||
+        (effects.morale && effects.morale > 0) ||
+        (effects.users && effects.users > 0) ||
+        (effects.features && effects.features > 0);
+      
+      const isNegative =
+        (effects.cash && effects.cash < 0) ||
+        (effects.hype && effects.hype < 0) ||
+        (effects.morale && effects.morale < 0) ||
+        effects.removeEmployee ||
+        (effects.bugs && effects.bugs > 0);
+      
+      // Play appropriate sound
+      if (isPositive && !isNegative) {
+        playSound('goodEvent');
+      } else if (isNegative && !isPositive) {
+        playSound('badEvent');
+      } else if (isNegative) {
+        // Mixed but leaning negative
+        playSound('badEvent');
+      } else {
+        playSound('goodEvent');
+      }
+    }
+  }, [currentEvent, playSound]);
+
+  const handleDismiss = useCallback(() => {
+    playSound('confirm');
+    dismissEvent();
+  }, [dismissEvent, playSound]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
       e.preventDefault();
-      dismissEvent();
+      handleDismiss();
     }
-  }, [dismissEvent]);
+  }, [handleDismiss]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -85,7 +125,7 @@ export const EventModal = () => {
 
         {/* Continue Button */}
         <button
-          onClick={dismissEvent}
+          onClick={handleDismiss}
           className="pixel-btn w-full py-3 bg-[var(--ds-blue)] text-white text-[10px] hover:bg-[var(--ds-gold)] hover:text-[var(--ds-navy)] transition-colors"
         >
           [ENTER] CONTINUE

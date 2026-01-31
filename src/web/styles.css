@@ -281,3 +281,8 @@
 .float {
   animation: float 2s steps(4) infinite;
 }
+
+/* Sound toggle button */
+.sound-toggle {
+  font-family: 'Press Start 2P', cursive;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useCallback } from 'react';
 import { useGameStore } from '../game/store';
+import { useAudio } from '../game/useAudio';
 
 export const GameOverScreen = () => {
   const { 
@@ -15,13 +16,34 @@ export const GameOverScreen = () => {
     companyName,
     resetGame 
   } = useGameStore();
+  
+  const { playSound, stopMusic, startMusic } = useAudio();
+
+  // Stop music and play appropriate sound on game over
+  useEffect(() => {
+    if (gameOverReason) {
+      stopMusic();
+      const isWin = gameOverReason.type === 'ipo' || gameOverReason.type === 'acquisition';
+      // Small delay for dramatic effect
+      setTimeout(() => {
+        playSound(isWin ? 'gameOverWin' : 'gameOverLose');
+      }, 300);
+    }
+  }, [gameOverReason, playSound, stopMusic]);
+
+  const handleReset = useCallback(() => {
+    playSound('confirm');
+    // Restart music when going back to start screen
+    startMusic();
+    resetGame();
+  }, [resetGame, playSound, startMusic]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      resetGame();
+      handleReset();
     }
-  }, [resetGame]);
+  }, [handleReset]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -154,7 +176,7 @@ export const GameOverScreen = () => {
 
         {/* Play Again Button */}
         <button
-          onClick={resetGame}
+          onClick={handleReset}
           className={`pixel-btn w-full py-4 text-xs transition-colors ${
             isWin 
               ? 'bg-[var(--ds-gold)] text-[var(--ds-navy)] hover:bg-[var(--ds-green)]'

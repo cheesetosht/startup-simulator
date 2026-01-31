@@ -1,5 +1,6 @@
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useCallback, useState, useRef } from 'react';
 import { useGameStore } from '../game/store';
+import { useAudio } from '../game/useAudio';
 
 export const GameScreen = () => {
   const {
@@ -20,17 +21,32 @@ export const GameScreen = () => {
     endWeek
   } = useGameStore();
 
+  const { playSound } = useAudio();
   const [selectedChoice, setSelectedChoice] = useState(0);
   const [showResult, setShowResult] = useState<string | null>(null);
+  const prevCash = useRef(cash);
+
+  // Track cash changes for sound effects
+  useEffect(() => {
+    if (prevCash.current !== cash) {
+      if (cash > prevCash.current) {
+        playSound('moneyGain');
+      } else if (cash < prevCash.current) {
+        playSound('moneyLoss');
+      }
+      prevCash.current = cash;
+    }
+  }, [cash, playSound]);
 
   const formatCash = (amount: number) => {
-    if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
-    if (amount >= 1000) return `$${(amount / 1000).toFixed(0)}k`;
-    return `$${amount}`;
+    if (amount >= 1000000) return `${(amount / 1000000).toFixed(1)}M`;
+    if (amount >= 1000) return `${(amount / 1000).toFixed(0)}k`;
+    return `${amount}`;
   };
 
   const handleMakeChoice = useCallback((index: number) => {
     if (!currentDecision) return;
+    playSound('confirm');
     const resultText = currentDecision.choices[index].resultText;
     setShowResult(resultText);
     makeChoice(index);
@@ -38,7 +54,17 @@ export const GameScreen = () => {
     setTimeout(() => {
       setShowResult(null);
     }, 2000);
-  }, [currentDecision, makeChoice]);
+  }, [currentDecision, makeChoice, playSound]);
+
+  const handleEndWeek = useCallback(() => {
+    playSound('weekEnd');
+    endWeek();
+  }, [endWeek, playSound]);
+
+  const handleSelectChoice = useCallback((index: number) => {
+    playSound('select');
+    setSelectedChoice(index);
+  }, [playSound]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (showResult) return;
@@ -46,7 +72,7 @@ export const GameScreen = () => {
     if (!currentDecision) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        endWeek();
+        handleEndWeek();
       }
       return;
     }
@@ -55,11 +81,13 @@ export const GameScreen = () => {
 
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedChoice(prev => prev > 0 ? prev - 1 : choiceCount - 1);
+      const newIndex = selectedChoice > 0 ? selectedChoice - 1 : choiceCount - 1;
+      handleSelectChoice(newIndex);
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedChoice(prev => prev < choiceCount - 1 ? prev + 1 : 0);
+      const newIndex = selectedChoice < choiceCount - 1 ? selectedChoice + 1 : 0;
+      handleSelectChoice(newIndex);
     }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -68,7 +96,7 @@ export const GameScreen = () => {
     if (e.key === '1' && choiceCount >= 1) handleMakeChoice(0);
     if (e.key === '2' && choiceCount >= 2) handleMakeChoice(1);
     if (e.key === '3' && choiceCount >= 3) handleMakeChoice(2);
-  }, [currentDecision, selectedChoice, handleMakeChoice, endWeek, showResult]);
+  }, [currentDecision, selectedChoice, handleMakeChoice, handleEndWeek, showResult, handleSelectChoice]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -242,7 +270,7 @@ export const GameScreen = () => {
                   <button
                     key={index}
                     onClick={() => handleMakeChoice(index)}
-                    onMouseEnter={() => setSelectedChoice(index)}
+                    onMouseEnter={() => handleSelectChoice(index)}
                     className={`pixel-btn w-full text-left p-3 transition-colors ${
                       selectedChoice === index
                         ? 'bg-[var(--ds-blue)] text-white'
@@ -276,7 +304,7 @@ export const GameScreen = () => {
             <span className="text-[var(--ds-green)]">[ENTER]</span> CONFIRM
           </div>
           <button
-            onClick={endWeek}
+            onClick={handleEndWeek}
             disabled={!!showResult}
             className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-gold)] disabled:opacity-50 disabled:cursor-not-allowed"
           >

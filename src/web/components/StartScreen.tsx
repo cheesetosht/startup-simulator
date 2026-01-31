@@ -2,6 +2,7 @@ import { useEffect, useCallback } from 'react';
 import { useGameStore } from '../game/store';
 import { FounderType } from '../game/types';
 import { FOUNDER_BONUSES } from '../game/types';
+import { useAudio } from '../game/useAudio';
 
 const FOUNDER_TYPES: { type: FounderType; icon: string; name: string }[] = [
   { type: 'technical', icon: '👨‍💻', name: 'Technical' },
@@ -17,26 +18,45 @@ export const StartScreen = () => {
     setFounderType, 
     startGame 
   } = useGameStore();
+  
+  const { playSound, initialize } = useAudio();
+
+  const handleGenerateName = useCallback(() => {
+    playSound('select');
+    generateNewName();
+  }, [generateNewName, playSound]);
+
+  const handleSetFounderType = useCallback((type: FounderType) => {
+    playSound('select');
+    setFounderType(type);
+  }, [setFounderType, playSound]);
+
+  const handleStartGame = useCallback(() => {
+    playSound('confirm');
+    startGame();
+  }, [startGame, playSound]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    initialize(); // Initialize audio on any key press
+    
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      startGame();
+      handleStartGame();
     }
     if (e.key === 'ArrowLeft') {
       const currentIndex = FOUNDER_TYPES.findIndex(f => f.type === founderType);
       const newIndex = currentIndex > 0 ? currentIndex - 1 : FOUNDER_TYPES.length - 1;
-      setFounderType(FOUNDER_TYPES[newIndex].type);
+      handleSetFounderType(FOUNDER_TYPES[newIndex].type);
     }
     if (e.key === 'ArrowRight') {
       const currentIndex = FOUNDER_TYPES.findIndex(f => f.type === founderType);
       const newIndex = currentIndex < FOUNDER_TYPES.length - 1 ? currentIndex + 1 : 0;
-      setFounderType(FOUNDER_TYPES[newIndex].type);
+      handleSetFounderType(FOUNDER_TYPES[newIndex].type);
     }
     if (e.key === 'r' || e.key === 'R') {
-      generateNewName();
+      handleGenerateName();
     }
-  }, [founderType, setFounderType, startGame, generateNewName]);
+  }, [founderType, handleSetFounderType, handleStartGame, handleGenerateName, initialize]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -80,7 +100,7 @@ export const StartScreen = () => {
           </p>
           <div className="flex items-center justify-between gap-4">
             <button
-              onClick={generateNewName}
+              onClick={handleGenerateName}
               className="pixel-btn text-[var(--ds-gold)] text-lg hover:text-white transition-colors"
               aria-label="Generate new name"
             >
@@ -90,7 +110,7 @@ export const StartScreen = () => {
               {companyName}
             </p>
             <button
-              onClick={generateNewName}
+              onClick={handleGenerateName}
               className="pixel-btn text-[var(--ds-gold)] text-lg hover:text-white transition-colors"
               aria-label="Generate new name"
             >
@@ -111,7 +131,7 @@ export const StartScreen = () => {
             {FOUNDER_TYPES.map(({ type, icon, name }) => (
               <button
                 key={type}
-                onClick={() => setFounderType(type)}
+                onClick={() => handleSetFounderType(type)}
                 className={`pixel-btn p-3 sm:p-4 transition-colors ${
                   founderType === type
                     ? 'pixel-border-gold bg-[var(--ds-dark-panel)]'
@@ -134,7 +154,7 @@ export const StartScreen = () => {
 
         {/* Start Button */}
         <button
-          onClick={startGame}
+          onClick={handleStartGame}
           className="pixel-btn pixel-border-gold bg-[var(--ds-panel)] px-8 py-4 text-[var(--ds-gold)] text-sm sm:text-base hover:bg-[var(--ds-gold)] hover:text-[var(--ds-navy)] transition-colors blink-slow"
         >
           PRESS START
