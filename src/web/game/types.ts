@@ -1,6 +1,7 @@
 export interface GameState {
   screen: 'start' | 'game' | 'event' | 'gameover';
   companyName: string;
+  startupIdea: string;
   founderType: FounderType;
   week: number;
   cash: number;

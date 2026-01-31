@@ -52,3 +52,26 @@ export const ACQUIRERS = [
   "Google", "Microsoft", "Salesforce", "Adobe", "Oracle",
   "Stripe", "Shopify", "HubSpot", "Atlassian", "Zoom"
 ];
+
+export const RANDOM_STARTUP_IDEAS = [
+  "Uber but for people who want to borrow dogs for Instagram photos",
+  "AI-powered blockchain platform for rating your friends' fashion choices",
+  "A dating app exclusively for people who hate dating apps",
+  "Subscription service for artisanal air from different mountains",
+  "NFT marketplace for your grandma's recipes",
+  "An app that uses machine learning to predict when your houseplants are disappointed in you",
+  "Tinder but for finding co-founders who won't ghost you",
+  "A platform that connects introverts who want to cancel plans together",
+  "AI that writes passive-aggressive Slack messages for you",
+  "Uber for exorcisms",
+  "A social network where you can only post during Mercury retrograde",
+  "Blockchain-verified astrology readings",
+  "An app that matches you with strangers to split awkwardly large Costco items",
+  "AI therapist for your impostor syndrome about using AI",
+  "A service that sends someone to wait in line for you at DMV",
+  "LinkedIn but you can only lie about your achievements",
+  "An app that pairs you with a random stranger to argue about pineapple on pizza",
+  "A smart fridge that judges your food choices and sighs audibly",
+  "Tiktok but for watching grass grow in real-time",
+  "Venmo but for emotional debts from that time your friend didn't text back"
+];

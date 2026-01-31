@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useGameStore } from '../game/store';
 import { FounderType } from '../game/types';
 import { FOUNDER_BONUSES } from '../game/types';
@@ -10,21 +10,38 @@ const FOUNDER_TYPES: { type: FounderType; icon: string; name: string }[] = [
   { type: 'visionary', icon: '🔮', name: 'Visionary' }
 ];
 
+const MAX_IDEA_LENGTH = 500;
+
 export const StartScreen = () => {
   const { 
-    companyName, 
+    startupIdea,
     founderType, 
-    generateNewName, 
+    setStartupIdea,
+    generateRandomIdea,
     setFounderType, 
     startGame 
   } = useGameStore();
   
   const { playSound, initialize } = useAudio();
+  const [charCount, setCharCount] = useState(startupIdea.length);
 
-  const handleGenerateName = useCallback(() => {
+  const handleIdeaChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    if (value.length <= MAX_IDEA_LENGTH) {
+      setStartupIdea(value);
+      setCharCount(value.length);
+    }
+  }, [setStartupIdea]);
+
+  const handleGenerateRandomIdea = useCallback(() => {
     playSound('select');
-    generateNewName();
-  }, [generateNewName, playSound]);
+    generateRandomIdea();
+  }, [generateRandomIdea, playSound]);
+
+  // Update char count when random idea is generated
+  useEffect(() => {
+    setCharCount(startupIdea.length);
+  }, [startupIdea]);
 
   const handleSetFounderType = useCallback((type: FounderType) => {
     playSound('select');
@@ -32,36 +49,39 @@ export const StartScreen = () => {
   }, [setFounderType, playSound]);
 
   const handleStartGame = useCallback(() => {
+    if (startupIdea.trim().length === 0) return;
     playSound('confirm');
     startGame();
-  }, [startGame, playSound]);
+  }, [startGame, playSound, startupIdea]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     initialize(); // Initialize audio on any key press
     
-    if (e.key === 'Enter' || e.key === ' ') {
+    if ((e.key === 'Enter' && e.ctrlKey) || (e.key === 'Enter' && e.metaKey)) {
       e.preventDefault();
       handleStartGame();
     }
-    if (e.key === 'ArrowLeft') {
+    if (e.key === 'ArrowLeft' && document.activeElement?.tagName !== 'TEXTAREA') {
       const currentIndex = FOUNDER_TYPES.findIndex(f => f.type === founderType);
       const newIndex = currentIndex > 0 ? currentIndex - 1 : FOUNDER_TYPES.length - 1;
       handleSetFounderType(FOUNDER_TYPES[newIndex].type);
     }
-    if (e.key === 'ArrowRight') {
+    if (e.key === 'ArrowRight' && document.activeElement?.tagName !== 'TEXTAREA') {
       const currentIndex = FOUNDER_TYPES.findIndex(f => f.type === founderType);
       const newIndex = currentIndex < FOUNDER_TYPES.length - 1 ? currentIndex + 1 : 0;
       handleSetFounderType(FOUNDER_TYPES[newIndex].type);
     }
-    if (e.key === 'r' || e.key === 'R') {
-      handleGenerateName();
+    if ((e.key === 'r' || e.key === 'R') && document.activeElement?.tagName !== 'TEXTAREA') {
+      handleGenerateRandomIdea();
     }
-  }, [founderType, handleSetFounderType, handleStartGame, handleGenerateName, initialize]);
+  }, [founderType, handleSetFounderType, handleStartGame, handleGenerateRandomIdea, initialize]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
+
+  const isLaunchDisabled = startupIdea.trim().length === 0;
 
   return (
     <div className="min-h-screen bg-[var(--ds-navy)] flex flex-col items-center justify-center p-4 scanlines">
@@ -84,7 +104,7 @@ export const StartScreen = () => {
 
       <div className="relative z-10 flex flex-col items-center max-w-2xl w-full">
         {/* Title */}
-        <div className="mb-12 text-center">
+        <div className="mb-8 text-center">
           <h1 className="text-[var(--ds-gold)] text-lg sm:text-2xl md:text-3xl sparkle mb-2">
             ★ STARTUP ★
           </h1>
@@ -93,28 +113,32 @@ export const StartScreen = () => {
           </h1>
         </div>
 
-        {/* Company Name Generator */}
-        <div className="pixel-border bg-[var(--ds-panel)] p-6 mb-8 w-full max-w-md">
+        {/* Startup Idea Input */}
+        <div className="pixel-border bg-[var(--ds-panel)] p-6 mb-6 w-full max-w-lg">
           <p className="text-[var(--ds-light-blue)] text-[10px] mb-4 text-center">
-            YOUR STARTUP:
+            WHAT'S YOUR BIG IDEA?
           </p>
-          <div className="flex items-center justify-between gap-4">
+          <div className="relative">
+            <textarea
+              value={startupIdea}
+              onChange={handleIdeaChange}
+              placeholder="Describe your startup idea... e.g., An app that uses AI to match lonely houseplants with compatible owners"
+              className="w-full h-32 sm:h-36 bg-[var(--ds-dark-panel)] text-white text-[8px] sm:text-[10px] p-4 border-4 border-[var(--ds-blue)] resize-none focus:outline-none focus:border-[var(--ds-gold)] transition-colors placeholder:text-[var(--ds-muted-foreground)] placeholder:leading-relaxed leading-relaxed"
+              maxLength={MAX_IDEA_LENGTH}
+            />
+            <div className="absolute bottom-2 right-3 text-[8px] text-[var(--ds-muted-foreground)]">
+              {charCount}/{MAX_IDEA_LENGTH}
+            </div>
+          </div>
+          
+          {/* Random Idea Button */}
+          <div className="flex justify-center mt-4">
             <button
-              onClick={handleGenerateName}
-              className="pixel-btn text-[var(--ds-gold)] text-lg hover:text-white transition-colors"
-              aria-label="Generate new name"
+              onClick={handleGenerateRandomIdea}
+              className="pixel-btn bg-[var(--ds-dark-panel)] border-4 border-[var(--ds-blue)] px-4 py-2 text-[var(--ds-light-blue)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-blue)] hover:text-[var(--ds-navy)] transition-colors flex items-center gap-2"
             >
-              ◀
-            </button>
-            <p className="text-white text-xs sm:text-sm text-center flex-1 break-all">
-              {companyName}
-            </p>
-            <button
-              onClick={handleGenerateName}
-              className="pixel-btn text-[var(--ds-gold)] text-lg hover:text-white transition-colors"
-              aria-label="Generate new name"
-            >
-              ▶
+              <span className="text-base">🎲</span>
+              <span>RANDOM IDEA</span>
             </button>
           </div>
           <p className="text-[var(--ds-muted-foreground)] text-[8px] mt-3 text-center">
@@ -123,9 +147,9 @@ export const StartScreen = () => {
         </div>
 
         {/* Founder Type Selection */}
-        <div className="pixel-border bg-[var(--ds-panel)] p-6 mb-8 w-full max-w-md">
+        <div className="pixel-border bg-[var(--ds-panel)] p-6 mb-6 w-full max-w-lg">
           <p className="text-[var(--ds-light-blue)] text-[10px] mb-4 text-center">
-            FOUNDER TYPE:
+            CHOOSE YOUR FOUNDER TYPE:
           </p>
           <div className="flex justify-center gap-2 sm:gap-4 mb-4">
             {FOUNDER_TYPES.map(({ type, icon, name }) => (
@@ -152,18 +176,23 @@ export const StartScreen = () => {
           </p>
         </div>
 
-        {/* Start Button */}
+        {/* Launch Button */}
         <button
           onClick={handleStartGame}
-          className="pixel-btn pixel-border-gold bg-[var(--ds-panel)] px-8 py-4 text-[var(--ds-gold)] text-sm sm:text-base hover:bg-[var(--ds-gold)] hover:text-[var(--ds-navy)] transition-colors blink-slow"
+          disabled={isLaunchDisabled}
+          className={`pixel-btn px-8 py-4 text-sm sm:text-base transition-colors ${
+            isLaunchDisabled 
+              ? 'pixel-border bg-[var(--ds-dark-panel)] text-[var(--ds-muted-foreground)] cursor-not-allowed opacity-60'
+              : 'pixel-border-gold bg-[var(--ds-panel)] text-[var(--ds-gold)] hover:bg-[var(--ds-gold)] hover:text-[var(--ds-navy)] blink-slow'
+          }`}
         >
-          PRESS START
+          ▶ LAUNCH STARTUP
         </button>
 
         {/* Controls hint */}
-        <div className="mt-8 text-center">
+        <div className="mt-6 text-center">
           <p className="text-[var(--ds-muted-foreground)] text-[8px]">
-            [←][→] SELECT &nbsp;&nbsp; [ENTER] CONFIRM
+            [←][→] SELECT FOUNDER &nbsp;&nbsp; [CTRL+ENTER] LAUNCH
           </p>
         </div>
       </div>

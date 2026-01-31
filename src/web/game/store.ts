@@ -10,13 +10,18 @@ import {
   WIN_CONDITIONS,
   ACQUIRERS,
   EMPLOYEE_NAMES,
-  EMPLOYEE_ICONS
+  EMPLOYEE_ICONS,
+  RANDOM_STARTUP_IDEAS
 } from './constants';
 
 const generateStartupName = (): string => {
   const prefix = STARTUP_NAME_PREFIXES[Math.floor(Math.random() * STARTUP_NAME_PREFIXES.length)];
   const suffix = STARTUP_NAME_SUFFIXES[Math.floor(Math.random() * STARTUP_NAME_SUFFIXES.length)];
   return `${prefix}${suffix}`;
+};
+
+const generateRandomIdea = (): string => {
+  return RANDOM_STARTUP_IDEAS[Math.floor(Math.random() * RANDOM_STARTUP_IDEAS.length)];
 };
 
 const getRandomDecision = (usedIds: number[]): ReturnType<typeof DECISIONS.find> => {
@@ -35,6 +40,8 @@ let employeeIdCounter = 1;
 
 interface GameStore extends GameState {
   generateNewName: () => void;
+  setStartupIdea: (idea: string) => void;
+  generateRandomIdea: () => void;
   setFounderType: (type: FounderType) => void;
   startGame: () => void;
   makeChoice: (choiceIndex: number) => void;
@@ -46,6 +53,7 @@ interface GameStore extends GameState {
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'start',
   companyName: generateStartupName(),
+  startupIdea: '',
   founderType: 'technical',
   week: 1,
   cash: INITIAL_STATE.cash,
@@ -67,6 +75,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   usedEventIds: [],
 
   generateNewName: () => set({ companyName: generateStartupName() }),
+  
+  setStartupIdea: (idea) => set({ startupIdea: idea }),
+  
+  generateRandomIdea: () => set({ startupIdea: generateRandomIdea() }),
   
   setFounderType: (type) => set({ founderType: type }),
   
@@ -261,6 +273,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({
       screen: 'start',
       companyName: generateStartupName(),
+      startupIdea: '',
       founderType: 'technical',
       week: 1,
       cash: INITIAL_STATE.cash,
