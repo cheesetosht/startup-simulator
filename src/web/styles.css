@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -42,79 +44,240 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 0;
+  --background: #1a1c2c;
+  --foreground: #f4f4f4;
+  --card: #252845;
+  --card-foreground: #f4f4f4;
+  --popover: #252845;
+  --popover-foreground: #f4f4f4;
+  --primary: #41a6f6;
+  --primary-foreground: #1a1c2c;
+  --secondary: #333658;
+  --secondary-foreground: #f4f4f4;
+  --muted: #333658;
+  --muted-foreground: #a0a4b8;
+  --accent: #ffcd75;
+  --accent-foreground: #1a1c2c;
+  --destructive: #b13e53;
+  --border: #41a6f6;
+  --input: #333658;
+  --ring: #41a6f6;
+  
+  /* Game specific colors */
+  --ds-navy: #1a1c2c;
+  --ds-blue: #41a6f6;
+  --ds-gold: #ffcd75;
+  --ds-green: #38b764;
+  --ds-red: #b13e53;
+  --ds-panel: #252845;
+  --ds-dark-panel: #1e2038;
+  --ds-light-blue: #73d4ff;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    image-rendering: pixelated;
   }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Press Start 2P', cursive;
   }
+}
+
+/* Pixel border utility */
+.pixel-border {
+  border: 4px solid var(--ds-blue);
+  box-shadow: 
+    4px 0 0 0 var(--ds-blue),
+    -4px 0 0 0 var(--ds-blue),
+    0 4px 0 0 var(--ds-blue),
+    0 -4px 0 0 var(--ds-blue),
+    4px 4px 0 0 var(--ds-blue),
+    -4px 4px 0 0 var(--ds-blue),
+    4px -4px 0 0 var(--ds-blue),
+    -4px -4px 0 0 var(--ds-blue);
+}
+
+.pixel-border-gold {
+  border: 4px solid var(--ds-gold);
+  box-shadow: 
+    4px 0 0 0 var(--ds-gold),
+    -4px 0 0 0 var(--ds-gold),
+    0 4px 0 0 var(--ds-gold),
+    0 -4px 0 0 var(--ds-gold),
+    4px 4px 0 0 var(--ds-gold),
+    -4px 4px 0 0 var(--ds-gold),
+    4px -4px 0 0 var(--ds-gold),
+    -4px -4px 0 0 var(--ds-gold);
+}
+
+.pixel-border-red {
+  border: 4px solid var(--ds-red);
+  box-shadow: 
+    4px 0 0 0 var(--ds-red),
+    -4px 0 0 0 var(--ds-red),
+    0 4px 0 0 var(--ds-red),
+    0 -4px 0 0 var(--ds-red),
+    4px 4px 0 0 var(--ds-red),
+    -4px 4px 0 0 var(--ds-red),
+    4px -4px 0 0 var(--ds-red),
+    -4px -4px 0 0 var(--ds-red);
+}
+
+.pixel-border-green {
+  border: 4px solid var(--ds-green);
+  box-shadow: 
+    4px 0 0 0 var(--ds-green),
+    -4px 0 0 0 var(--ds-green),
+    0 4px 0 0 var(--ds-green),
+    0 -4px 0 0 var(--ds-green),
+    4px 4px 0 0 var(--ds-green),
+    -4px 4px 0 0 var(--ds-green),
+    4px -4px 0 0 var(--ds-green),
+    -4px -4px 0 0 var(--ds-green);
+}
+
+/* Scanline overlay */
+.scanlines {
+  position: relative;
+}
+.scanlines::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.1) 2px,
+    rgba(0, 0, 0, 0.1) 4px
+  );
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* Blinking animation */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.blink {
+  animation: blink 1s step-end infinite;
+}
+
+.blink-slow {
+  animation: blink 2s step-end infinite;
+}
+
+/* Button press effect */
+.pixel-btn {
+  transition: transform 0.05s step-end;
+}
+
+.pixel-btn:active {
+  transform: translate(2px, 2px);
+}
+
+/* Stat change animations */
+@keyframes stat-increase {
+  0% { color: var(--ds-green); transform: scale(1.2); }
+  100% { color: inherit; transform: scale(1); }
+}
+
+@keyframes stat-decrease {
+  0% { color: var(--ds-red); transform: scale(1.2); }
+  100% { color: inherit; transform: scale(1); }
+}
+
+.stat-up {
+  animation: stat-increase 0.5s steps(5);
+}
+
+.stat-down {
+  animation: stat-decrease 0.5s steps(5);
+}
+
+/* Pixel progress bar */
+.pixel-progress {
+  background: var(--ds-dark-panel);
+  height: 16px;
+  position: relative;
+}
+
+.pixel-progress-bar {
+  height: 100%;
+  transition: width 0.3s steps(10);
+}
+
+/* Screen shake */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(4px, 2px); }
+}
+
+.shake {
+  animation: shake 0.3s steps(5);
+}
+
+/* Slide in animation */
+@keyframes slide-in {
+  0% { transform: translateY(-20px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.slide-in {
+  animation: slide-in 0.3s steps(5);
+}
+
+/* Fade in */
+@keyframes pixel-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.pixel-fade {
+  animation: pixel-fade 0.5s steps(5);
+}
+
+/* CRT flicker */
+@keyframes flicker {
+  0% { opacity: 0.97; }
+  5% { opacity: 0.9; }
+  10% { opacity: 0.95; }
+  15% { opacity: 0.92; }
+  20% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+.crt-flicker {
+  animation: flicker 0.15s;
+}
+
+/* Star sparkle */
+@keyframes sparkle {
+  0%, 100% { text-shadow: 0 0 4px var(--ds-gold); }
+  50% { text-shadow: 0 0 12px var(--ds-gold), 0 0 20px var(--ds-gold); }
+}
+
+.sparkle {
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+/* Floating animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.float {
+  animation: float 2s steps(4) infinite;
 }
