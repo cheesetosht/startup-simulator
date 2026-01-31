@@ -1,7 +1,15 @@
+export interface GeneratedContent {
+  name: string;
+  tagline: string;
+  decisions: Decision[];
+  events: GameEvent[];
+}
+
 export interface GameState {
-  screen: 'start' | 'game' | 'event' | 'gameover';
+  screen: 'start' | 'loading' | 'game' | 'event' | 'gameover';
   companyName: string;
   startupIdea: string;
+  tagline: string;
   founderType: FounderType;
   week: number;
   cash: number;
@@ -21,6 +29,10 @@ export interface GameState {
   statChanges: StatChanges;
   usedDecisionIds: number[];
   usedEventIds: number[];
+  isGenerating: boolean;
+  generatedContent: GeneratedContent | null;
+  usingFallback: boolean;
+  generationError: string | null;
 }
 
 export type FounderType = 'technical' | 'business' | 'visionary';

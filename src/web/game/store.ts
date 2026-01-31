@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { GameState, FounderType, Effects, Employee, GameOverReason } from './types';
+import { GameState, FounderType, Effects, Employee, GameOverReason, Decision, GameEvent, GeneratedContent } from './types';
 import { DECISIONS } from './decisions';
 import { EVENTS } from './events';
+import { FALLBACK_DECISIONS, FALLBACK_EVENTS, generateFallbackName } from './fallback';
 import { 
   STARTUP_NAME_PREFIXES, 
   STARTUP_NAME_SUFFIXES, 
@@ -9,8 +10,6 @@ import {
   BURN_RATE_PER_EMPLOYEE,
   WIN_CONDITIONS,
   ACQUIRERS,
-  EMPLOYEE_NAMES,
-  EMPLOYEE_ICONS,
   RANDOM_STARTUP_IDEAS
 } from './constants';
 
@@ -24,16 +23,42 @@ const generateRandomIdea = (): string => {
   return RANDOM_STARTUP_IDEAS[Math.floor(Math.random() * RANDOM_STARTUP_IDEAS.length)];
 };
 
-const getRandomDecision = (usedIds: number[]): ReturnType<typeof DECISIONS.find> => {
-  const available = DECISIONS.filter(d => !usedIds.includes(d.id));
-  if (available.length === 0) return DECISIONS[Math.floor(Math.random() * DECISIONS.length)];
-  return available[Math.floor(Math.random() * available.length)];
+// Simple hash function for caching
+const hashString = (str: string): string => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return `startup_cache_${Math.abs(hash).toString(16)}`;
 };
 
-const getRandomEvent = (usedIds: number[]): ReturnType<typeof EVENTS.find> => {
-  const available = EVENTS.filter(e => !usedIds.includes(e.id));
-  if (available.length === 0) return EVENTS[Math.floor(Math.random() * EVENTS.length)];
-  return available[Math.floor(Math.random() * available.length)];
+// Cache functions
+const getCachedContent = (idea: string): GeneratedContent | null => {
+  try {
+    const key = hashString(idea.toLowerCase().trim());
+    const cached = localStorage.getItem(key);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // Check if cache is valid (has required fields)
+      if (parsed.name && parsed.decisions && parsed.events) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.error('Cache read error:', e);
+  }
+  return null;
+};
+
+const setCachedContent = (idea: string, content: GeneratedContent): void => {
+  try {
+    const key = hashString(idea.toLowerCase().trim());
+    localStorage.setItem(key, JSON.stringify(content));
+  } catch (e) {
+    console.error('Cache write error:', e);
+  }
 };
 
 let employeeIdCounter = 1;
@@ -44,16 +69,20 @@ interface GameStore extends GameState {
   generateRandomIdea: () => void;
   setFounderType: (type: FounderType) => void;
   startGame: () => void;
+  generateStartup: (idea: string, forceRegenerate?: boolean) => Promise<void>;
   makeChoice: (choiceIndex: number) => void;
   dismissEvent: () => void;
   endWeek: () => void;
   resetGame: () => void;
+  getDecisions: () => Decision[];
+  getEvents: () => GameEvent[];
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
   screen: 'start',
   companyName: generateStartupName(),
   startupIdea: '',
+  tagline: '',
   founderType: 'technical',
   week: 1,
   cash: INITIAL_STATE.cash,
@@ -73,6 +102,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   statChanges: {},
   usedDecisionIds: [],
   usedEventIds: [],
+  isGenerating: false,
+  generatedContent: null,
+  usingFallback: false,
+  generationError: null,
 
   generateNewName: () => set({ companyName: generateStartupName() }),
   
@@ -82,32 +115,177 @@ export const useGameStore = create<GameStore>((set, get) => ({
   
   setFounderType: (type) => set({ founderType: type }),
   
+  // Helper to get current decisions (generated or fallback)
+  getDecisions: () => {
+    const state = get();
+    if (state.generatedContent?.decisions?.length) {
+      return state.generatedContent.decisions;
+    }
+    return state.usingFallback ? FALLBACK_DECISIONS : DECISIONS;
+  },
+
+  // Helper to get current events (generated or fallback)
+  getEvents: () => {
+    const state = get();
+    if (state.generatedContent?.events?.length) {
+      return state.generatedContent.events;
+    }
+    return state.usingFallback ? FALLBACK_EVENTS : EVENTS;
+  },
+  
+  // AI generation function
+  generateStartup: async (idea: string, forceRegenerate = false) => {
+    set({ 
+      screen: 'loading', 
+      isGenerating: true, 
+      generationError: null,
+      usingFallback: false 
+    });
+
+    // Check cache first (unless forcing regeneration)
+    if (!forceRegenerate) {
+      const cached = getCachedContent(idea);
+      if (cached) {
+        console.log('Using cached content for:', idea.substring(0, 50));
+        set({
+          generatedContent: cached,
+          companyName: cached.name,
+          tagline: cached.tagline,
+          isGenerating: false,
+          screen: 'game',
+          week: 1,
+          cash: INITIAL_STATE.cash,
+          burnRate: INITIAL_STATE.burnRate,
+          runway: INITIAL_STATE.runway,
+          hype: INITIAL_STATE.hype,
+          morale: INITIAL_STATE.morale,
+          employees: [{ id: 0, name: 'You', role: 'engineer', icon: '👤' }],
+          features: INITIAL_STATE.features,
+          bugs: INITIAL_STATE.bugs,
+          users: INITIAL_STATE.users,
+          pivots: INITIAL_STATE.pivots,
+          totalRaised: INITIAL_STATE.totalRaised,
+          currentDecision: cached.decisions[0] || null,
+          currentEvent: null,
+          gameOverReason: null,
+          statChanges: {},
+          usedDecisionIds: cached.decisions[0] ? [cached.decisions[0].id] : [],
+          usedEventIds: []
+        });
+        employeeIdCounter = 1;
+        return;
+      }
+    }
+
+    // Try API call with retry
+    let attempts = 0;
+    const maxAttempts = 2;
+
+    while (attempts < maxAttempts) {
+      attempts++;
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ startupIdea: idea })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || `HTTP ${response.status}`);
+        }
+
+        const content = await response.json() as GeneratedContent;
+
+        // Validate response
+        if (!content.name || !content.decisions?.length || !content.events?.length) {
+          throw new Error('Invalid response structure');
+        }
+
+        // Cache the successful response
+        setCachedContent(idea, content);
+
+        // Start the game with generated content
+        employeeIdCounter = 1;
+        set({
+          generatedContent: content,
+          companyName: content.name,
+          tagline: content.tagline,
+          isGenerating: false,
+          screen: 'game',
+          week: 1,
+          cash: INITIAL_STATE.cash,
+          burnRate: INITIAL_STATE.burnRate,
+          runway: INITIAL_STATE.runway,
+          hype: INITIAL_STATE.hype,
+          morale: INITIAL_STATE.morale,
+          employees: [{ id: 0, name: 'You', role: 'engineer', icon: '👤' }],
+          features: INITIAL_STATE.features,
+          bugs: INITIAL_STATE.bugs,
+          users: INITIAL_STATE.users,
+          pivots: INITIAL_STATE.pivots,
+          totalRaised: INITIAL_STATE.totalRaised,
+          currentDecision: content.decisions[0] || null,
+          currentEvent: null,
+          gameOverReason: null,
+          statChanges: {},
+          usedDecisionIds: content.decisions[0] ? [content.decisions[0].id] : [],
+          usedEventIds: []
+        });
+        return;
+
+      } catch (error) {
+        console.error(`Generation attempt ${attempts} failed:`, error);
+        
+        if (attempts >= maxAttempts) {
+          // Use fallback content
+          console.log('Using fallback content after', attempts, 'failed attempts');
+          const fallback = generateFallbackName(idea);
+          
+          employeeIdCounter = 1;
+          set({
+            generatedContent: {
+              name: fallback.name,
+              tagline: fallback.tagline,
+              decisions: FALLBACK_DECISIONS,
+              events: FALLBACK_EVENTS
+            },
+            companyName: fallback.name,
+            tagline: fallback.tagline,
+            isGenerating: false,
+            usingFallback: true,
+            generationError: error instanceof Error ? error.message : 'Generation failed',
+            screen: 'game',
+            week: 1,
+            cash: INITIAL_STATE.cash,
+            burnRate: INITIAL_STATE.burnRate,
+            runway: INITIAL_STATE.runway,
+            hype: INITIAL_STATE.hype,
+            morale: INITIAL_STATE.morale,
+            employees: [{ id: 0, name: 'You', role: 'engineer', icon: '👤' }],
+            features: INITIAL_STATE.features,
+            bugs: INITIAL_STATE.bugs,
+            users: INITIAL_STATE.users,
+            pivots: INITIAL_STATE.pivots,
+            totalRaised: INITIAL_STATE.totalRaised,
+            currentDecision: FALLBACK_DECISIONS[0] || null,
+            currentEvent: null,
+            gameOverReason: null,
+            statChanges: {},
+            usedDecisionIds: FALLBACK_DECISIONS[0] ? [FALLBACK_DECISIONS[0].id] : [],
+            usedEventIds: []
+          });
+        }
+      }
+    }
+  },
+
+  // Legacy startGame now delegates to generateStartup
   startGame: () => {
     const state = get();
-    const decision = getRandomDecision([]);
-    employeeIdCounter = 1;
-    
-    set({
-      screen: 'game',
-      week: 1,
-      cash: INITIAL_STATE.cash,
-      burnRate: INITIAL_STATE.burnRate,
-      runway: INITIAL_STATE.runway,
-      hype: INITIAL_STATE.hype,
-      morale: INITIAL_STATE.morale,
-      employees: [{ id: 0, name: 'You', role: 'engineer', icon: '👤' }],
-      features: INITIAL_STATE.features,
-      bugs: INITIAL_STATE.bugs,
-      users: INITIAL_STATE.users,
-      pivots: INITIAL_STATE.pivots,
-      totalRaised: INITIAL_STATE.totalRaised,
-      currentDecision: decision || null,
-      currentEvent: null,
-      gameOverReason: null,
-      statChanges: {},
-      usedDecisionIds: decision ? [decision.id] : [],
-      usedEventIds: []
-    });
+    if (state.startupIdea.trim()) {
+      state.generateStartup(state.startupIdea);
+    }
   },
 
   makeChoice: (choiceIndex) => {
@@ -146,6 +324,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   endWeek: () => {
     const state = get();
+    const decisions = state.getDecisions();
+    const events = state.getEvents();
     
     // Apply weekly costs
     const employeeCount = state.employees.length;
@@ -171,18 +351,29 @@ export const useGameStore = create<GameStore>((set, get) => ({
     
     // Random event (30% chance)
     const shouldTriggerEvent = Math.random() < 0.3;
-    let newEvent = null;
+    let newEvent: GameEvent | null = null;
     let newUsedEventIds = state.usedEventIds;
     
     if (shouldTriggerEvent) {
-      newEvent = getRandomEvent(state.usedEventIds);
+      const availableEvents = events.filter(e => !state.usedEventIds.includes(e.id));
+      if (availableEvents.length > 0) {
+        newEvent = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+      } else if (events.length > 0) {
+        newEvent = events[Math.floor(Math.random() * events.length)];
+      }
       if (newEvent) {
         newUsedEventIds = [...newUsedEventIds, newEvent.id];
       }
     }
     
     // Get new decision
-    const newDecision = getRandomDecision(state.usedDecisionIds);
+    const availableDecisions = decisions.filter(d => !state.usedDecisionIds.includes(d.id));
+    let newDecision: Decision | null = null;
+    if (availableDecisions.length > 0) {
+      newDecision = availableDecisions[Math.floor(Math.random() * availableDecisions.length)];
+    } else if (decisions.length > 0) {
+      newDecision = decisions[Math.floor(Math.random() * decisions.length)];
+    }
     const newUsedDecisionIds = newDecision 
       ? [...state.usedDecisionIds, newDecision.id] 
       : state.usedDecisionIds;
@@ -274,6 +465,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       screen: 'start',
       companyName: generateStartupName(),
       startupIdea: '',
+      tagline: '',
       founderType: 'technical',
       week: 1,
       cash: INITIAL_STATE.cash,
@@ -292,7 +484,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       gameOverReason: null,
       statChanges: {},
       usedDecisionIds: [],
-      usedEventIds: []
+      usedEventIds: [],
+      isGenerating: false,
+      generatedContent: null,
+      usingFallback: false,
+      generationError: null
     });
   }
 }));

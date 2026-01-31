@@ -5,6 +5,7 @@ import { useAudio } from '../game/useAudio';
 export const GameScreen = () => {
   const {
     companyName,
+    tagline,
     week,
     cash,
     burnRate,
@@ -17,13 +18,17 @@ export const GameScreen = () => {
     users,
     currentDecision,
     statChanges,
+    usingFallback,
+    startupIdea,
     makeChoice,
-    endWeek
+    endWeek,
+    generateStartup
   } = useGameStore();
 
   const { playSound } = useAudio();
   const [selectedChoice, setSelectedChoice] = useState(0);
   const [showResult, setShowResult] = useState<string | null>(null);
+  const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false);
   const prevCash = useRef(cash);
 
   // Track cash changes for sound effects
@@ -66,8 +71,14 @@ export const GameScreen = () => {
     setSelectedChoice(index);
   }, [playSound]);
 
+  const handleRegenerate = useCallback(() => {
+    playSound('confirm');
+    setShowRegenerateConfirm(false);
+    generateStartup(startupIdea, true);
+  }, [generateStartup, startupIdea, playSound]);
+
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (showResult) return;
+    if (showResult || showRegenerateConfirm) return;
     
     if (!currentDecision) {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -96,7 +107,7 @@ export const GameScreen = () => {
     if (e.key === '1' && choiceCount >= 1) handleMakeChoice(0);
     if (e.key === '2' && choiceCount >= 2) handleMakeChoice(1);
     if (e.key === '3' && choiceCount >= 3) handleMakeChoice(2);
-  }, [currentDecision, selectedChoice, handleMakeChoice, handleEndWeek, showResult, handleSelectChoice]);
+  }, [currentDecision, selectedChoice, handleMakeChoice, handleEndWeek, showResult, showRegenerateConfirm, handleSelectChoice]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -110,16 +121,67 @@ export const GameScreen = () => {
   return (
     <div className="min-h-screen bg-[var(--ds-navy)] p-2 sm:p-4 scanlines">
       <div className="max-w-4xl mx-auto">
+        {/* Regenerate Confirmation Modal */}
+        {showRegenerateConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+            <div className="pixel-border bg-[var(--ds-panel)] p-6 max-w-sm text-center">
+              <p className="text-[var(--ds-gold)] text-xs mb-4">
+                🔄 REGENERATE CONTENT?
+              </p>
+              <p className="text-white text-[10px] mb-6 leading-relaxed">
+                This will restart the game with fresh AI-generated decisions and events.
+                Your current progress will be lost.
+              </p>
+              <div className="flex justify-center gap-4">
+                <button
+                  onClick={() => setShowRegenerateConfirm(false)}
+                  className="pixel-btn px-4 py-2 bg-[var(--ds-dark-panel)] text-white text-[10px] hover:bg-[var(--ds-blue)]"
+                >
+                  CANCEL
+                </button>
+                <button
+                  onClick={handleRegenerate}
+                  className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[10px] hover:bg-[var(--ds-gold)]"
+                >
+                  REGENERATE
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Fallback Notice */}
+        {usingFallback && (
+          <div className="mb-2 px-3 py-2 bg-[var(--ds-dark-panel)] border-2 border-[var(--ds-red)] flex flex-wrap justify-between items-center gap-2">
+            <p className="text-[var(--ds-red)] text-[8px]">
+              ⚠ Using backup content - AI unavailable
+            </p>
+            <button
+              onClick={() => setShowRegenerateConfirm(true)}
+              className="text-[var(--ds-light-blue)] text-[8px] hover:text-[var(--ds-gold)] underline"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
         {/* Header */}
-        <div className="pixel-border bg-[var(--ds-panel)] p-3 mb-4 flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[var(--ds-gold)] text-lg">🚀</span>
-            <span className="text-white text-[10px] sm:text-xs">{companyName}</span>
+        <div className="pixel-border bg-[var(--ds-panel)] p-3 mb-4">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[var(--ds-gold)] text-lg">🚀</span>
+              <span className="text-white text-[10px] sm:text-xs">{companyName}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[var(--ds-light-blue)] text-[10px]">WEEK</span>
+              <span className="text-[var(--ds-gold)] text-sm font-bold">{week}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[var(--ds-light-blue)] text-[10px]">WEEK</span>
-            <span className="text-[var(--ds-gold)] text-sm font-bold">{week}</span>
-          </div>
+          {tagline && (
+            <p className="text-[var(--ds-muted-foreground)] text-[8px] mt-2 text-center italic">
+              {tagline}
+            </p>
+          )}
         </div>
 
         {/* Stats Row */}
