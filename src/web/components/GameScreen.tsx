@@ -55,7 +55,7 @@ export const GameScreen = () => {
     const resultText = currentDecision.choices[index].resultText;
     setShowResult(resultText);
     makeChoice(index);
-    
+
     setTimeout(() => {
       setShowResult(null);
     }, 2000);
@@ -79,7 +79,7 @@ export const GameScreen = () => {
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (showResult || showRegenerateConfirm) return;
-    
+
     if (!currentDecision) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -221,7 +221,7 @@ export const GameScreen = () => {
               <span className="text-[var(--ds-light-blue)] text-[8px]">HYPE</span>
             </div>
             <div className="pixel-progress mb-1">
-              <div 
+              <div
                 className="pixel-progress-bar bg-[var(--ds-gold)]"
                 style={{ width: `${hype}%` }}
               />
@@ -238,9 +238,9 @@ export const GameScreen = () => {
               <span className="text-[var(--ds-light-blue)] text-[8px]">MORALE</span>
             </div>
             <div className="pixel-progress mb-1">
-              <div 
+              <div
                 className="pixel-progress-bar"
-                style={{ 
+                style={{
                   width: `${morale}%`,
                   backgroundColor: morale < 30 ? 'var(--ds-red)' : 'var(--ds-green)'
                 }}
@@ -262,7 +262,7 @@ export const GameScreen = () => {
             </div>
             <div className="flex flex-wrap gap-2">
               {employees.map(emp => (
-                <div 
+                <div
                   key={emp.id}
                   className="bg-[var(--ds-dark-panel)] px-2 py-1 border-2 border-[var(--ds-blue)]"
                   title={`${emp.name} - ${emp.role}`}
@@ -285,8 +285,8 @@ export const GameScreen = () => {
                 <span className="text-[var(--ds-green)] text-[10px]">Features:</span>
                 <div className="flex gap-1">
                   {[...Array(10)].map((_, i) => (
-                    <span 
-                      key={i} 
+                    <span
+                      key={i}
                       className={`w-3 h-3 ${i < features ? 'bg-[var(--ds-green)]' : 'bg-[var(--ds-dark-panel)]'}`}
                     />
                   ))}
@@ -333,11 +333,10 @@ export const GameScreen = () => {
                     key={index}
                     onClick={() => handleMakeChoice(index)}
                     onMouseEnter={() => handleSelectChoice(index)}
-                    className={`pixel-btn w-full text-left p-3 transition-colors ${
-                      selectedChoice === index
+                    className={`pixel-btn w-full text-left p-3 transition-colors ${selectedChoice === index
                         ? 'bg-[var(--ds-blue)] text-white'
                         : 'bg-[var(--ds-dark-panel)] text-[var(--ds-light-blue)] hover:bg-[var(--ds-blue)] hover:text-white'
-                    }`}
+                      }`}
                   >
                     <span className="text-[var(--ds-gold)] mr-2">[{index + 1}]</span>
                     <span className="text-[8px] sm:text-[10px]">{choice.text}</span>
@@ -358,22 +357,24 @@ export const GameScreen = () => {
         </div>
 
         {/* Bottom Button Bar */}
-        <div className="pixel-border bg-[var(--ds-dark-panel)] p-3 flex flex-wrap justify-center gap-4">
-          <div className="text-[8px] text-[var(--ds-muted-foreground)]">
-            <span className="text-[var(--ds-blue)]">[↑↓]</span> SELECT
+        <div className="pixel-border bg-[var(--ds-dark-panel)] p-3 flex flex-col justify-center items-center gap-4">
+          <div className='flex gap-4 justify-center'>
+            <div className="text-[8px] text-[var(--ds-muted-foreground)]">
+              <span className="text-[var(--ds-blue)]">[↑↓]</span> SELECT
+            </div>
+            <div className="text-[8px] text-[var(--ds-muted-foreground)]">
+              <span className="text-[var(--ds-green)]">[ENTER]</span> CONFIRM
+            </div>
           </div>
-          <div className="text-[8px] text-[var(--ds-muted-foreground)]">
-            <span className="text-[var(--ds-green)]">[ENTER]</span> CONFIRM
-          </div>
-          
-        </div>
-        <button
+          <button
             onClick={handleEndWeek}
             disabled={!!showResult}
-            className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-gold)] disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
+            className="pixel-btn px-4 py-2 bg-[var(--ds-green)] text-[var(--ds-navy)] text-[8px] sm:text-[10px] hover:bg-[var(--ds-gold)] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             [START] END WEEK
           </button>
+        </div>
+
       </div>
     </div>
   );
