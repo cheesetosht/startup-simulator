@@ -286,3 +286,31 @@
 .sound-toggle {
   font-family: 'Press Start 2P', cursive;
 }
+
+/* Blinking caret for textarea */
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.textarea-caret {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  color: var(--ds-gold);
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  animation: caret-blink 1s step-end infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Hide placeholder when caret is shown */
+.textarea-with-caret:placeholder-shown::placeholder {
+  color: transparent;
+}
+
+/* Reveal placeholder when focused */
+.textarea-with-caret:focus::placeholder {
+  color: var(--ds-muted-foreground);
+}

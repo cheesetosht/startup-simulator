@@ -24,6 +24,10 @@ export const StartScreen = () => {
   
   const { playSound, initialize } = useAudio();
   const [charCount, setCharCount] = useState(startupIdea.length);
+  const [isTextareaFocused, setIsTextareaFocused] = useState(false);
+  
+  // Show blinking caret when textarea is empty and not focused
+  const showBlinkingCaret = startupIdea.length === 0 && !isTextareaFocused;
 
   const handleIdeaChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -119,11 +123,17 @@ export const StartScreen = () => {
             WHAT'S YOUR BIG IDEA?
           </p>
           <div className="relative">
+            {/* Blinking pixel caret - shown when empty and not focused */}
+            {showBlinkingCaret && (
+              <span className="textarea-caret">█</span>
+            )}
             <textarea
               value={startupIdea}
               onChange={handleIdeaChange}
+              onFocus={() => setIsTextareaFocused(true)}
+              onBlur={() => setIsTextareaFocused(false)}
               placeholder="Describe your startup idea... e.g., An app that uses AI to match lonely houseplants with compatible owners"
-              className="w-full h-32 sm:h-36 bg-[var(--ds-dark-panel)] text-white text-[8px] sm:text-[10px] p-4 border-4 border-[var(--ds-blue)] resize-none focus:outline-none focus:border-[var(--ds-gold)] transition-colors placeholder:text-[var(--ds-muted-foreground)] placeholder:leading-relaxed leading-relaxed"
+              className={`w-full h-32 sm:h-36 bg-[var(--ds-dark-panel)] text-white text-[8px] sm:text-[10px] p-4 border-4 border-[var(--ds-blue)] resize-none focus:outline-none focus:border-[var(--ds-gold)] transition-colors placeholder:leading-relaxed leading-relaxed ${showBlinkingCaret ? 'textarea-with-caret' : 'placeholder:text-[var(--ds-muted-foreground)]'}`}
               maxLength={MAX_IDEA_LENGTH}
             />
             <div className="absolute bottom-2 right-3 text-[8px] text-[var(--ds-muted-foreground)]">
