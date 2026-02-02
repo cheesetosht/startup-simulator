@@ -189,39 +189,39 @@ generateRoutes.post('/', async (c) => {
       return c.json({ error: 'Startup idea is required' }, 400);
     }
 
-    // Call AI API
-    const response = await fetch(`${env.AI_GATEWAY_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${env.AI_GATEWAY_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: 'anthropic/claude-haiku-4.5',
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: buildUserPrompt(startupIdea) }
-        ],
-        max_tokens: 8000,
-        temperature: 0.8
-      })
-    });
+    // Call Gemini API
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: 'user', parts: [{ text: buildUserPrompt(startupIdea) }] }],
+          generationConfig: {
+            temperature: 0.8,
+            maxOutputTokens: 8000,
+            responseMimeType: 'application/json'
+          }
+        })
+      }
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('AI API error:', response.status, errorText);
+      console.error('Gemini API error:', response.status, errorText);
       return c.json({ error: 'AI generation failed', details: errorText }, 500);
     }
 
     const aiResponse = await response.json() as {
-      choices: Array<{
-        message: {
-          content: string;
+      candidates: Array<{
+        content: {
+          parts: Array<{ text: string }>;
         };
       }>;
     };
 
-    const content = aiResponse.choices?.[0]?.message?.content;
+    const content = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!content) {
       return c.json({ error: 'No content generated' }, 500);
     }
@@ -258,9 +258,9 @@ generateRoutes.post('/', async (c) => {
     return c.json(gameContent);
   } catch (error) {
     console.error('Generate error:', error);
-    return c.json({ 
-      error: 'Generation failed', 
-      details: error instanceof Error ? error.message : 'Unknown error' 
+    return c.json({
+      error: 'Generation failed',
+      details: error instanceof Error ? error.message : 'Unknown error'
     }, 500);
   }
 });
